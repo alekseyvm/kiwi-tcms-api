@@ -1,0 +1,17 @@
+.claude
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Build / dist
+dist/
+build/
+
+# Env
+.env
+.venv/
+venv/

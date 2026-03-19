@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kiwi-tcms-api"
+version = "0.0.1"
+description = "Python client for Kiwi TCMS JSON-RPC API"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+keywords = ["kiwi", "tcms", "test management", "json-rpc", "api", "client"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "requests>=2.20",
+    "beautifulsoup4>=4.9",
+]
+
+[project.urls]
+Repository = "https://github.com/alekseyvm/kiwi-tcms-api"
+
+[tool.setuptools]
+py-modules = ["kiwi_tcms_api"]
+
+[tool.setuptools.package-dir]
+"" = "src"
