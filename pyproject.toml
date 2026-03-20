@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kiwi-tcms-api"
-version = "0.0.1"
+version = "0.0.2"
 description = "Python client for Kiwi TCMS JSON-RPC API"
 readme = "README.md"
 license = "MIT"
