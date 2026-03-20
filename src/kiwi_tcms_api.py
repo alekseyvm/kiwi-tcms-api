@@ -1,28 +1,28 @@
 """
 Kiwi TCMS JSON-RPC API client.
 
-Способы инициализации::
+Initialization methods::
 
-    # 1. Из переменных окружения (значения по умолчанию)
+    # 1. From environment variables (default values)
     rpc = KiwiTCMSApi()
 
-    # 2. Явные параметры в конструкторе
+    # 2. Explicit parameters in the constructor
     rpc = KiwiTCMSApi(url='https://tcms.example.com', username='admin', password='secret')
 
-    # 3. Через конфигуратор (без немедленного подключения)
+    # 3. Via configurator (without immediate connection)
     rpc = KiwiTCMSApi.configure(url='https://tcms.example.com', username='admin', password='secret')
     rpc.connect()
 
-    # 4. Через словарь конфигурации
+    # 4. Via configuration dictionary
     cfg = {'url': 'https://tcms.example.com', 'username': 'admin', 'password': 'secret'}
     rpc = KiwiTCMSApi.from_config(cfg)
 
-Переменные окружения:
+Environment variables:
 
-    KIWI_TCMS_API_URL         — URL сервера (по умолчанию: http://localhost:8000)
-    KIWI_TCMS_API_USERNAME    — имя пользователя
-    KIWI_TCMS_API_PASSWORD    — пароль
-    KIWI_TCMS_API_VERIFY_SSL  — проверка SSL-сертификата: true/false (по умолчанию: true)
+    KIWI_TCMS_API_URL         — server URL (default: http://localhost:8000)
+    KIWI_TCMS_API_USERNAME    — username
+    KIWI_TCMS_API_PASSWORD    — password
+    KIWI_TCMS_API_VERIFY_SSL  — SSL certificate verification: true/false (default: true)
 """
 
 import requests
@@ -33,7 +33,7 @@ from bs4 import BeautifulSoup
 __version__ = '0.0.1'
 __all__ = ['KiwiTCMSApi']
 
-# === КОНФИГУРАЦИЯ ПОДКЛЮЧЕНИЯ (переменные окружения) ===
+# === CONNECTION CONFIGURATION (environment variables) ===
 KIWI_TCMS_API_URL = os.environ.get('KIWI_TCMS_API_URL', 'http://localhost:8000')
 KIWI_TCMS_API_USERNAME = os.environ.get('KIWI_TCMS_API_USERNAME', '')
 KIWI_TCMS_API_PASSWORD = os.environ.get('KIWI_TCMS_API_PASSWORD', '')
@@ -44,14 +44,14 @@ if not KIWI_TCMS_API_VERIFY_SSL:
 
 class KiwiTCMSApi:
     def __init__(self, url=None, username=None, password=None, verify_ssl=None, _autoconnect=True):
-        """Инициализация клиента.
+        """Initialize the client.
 
         Args:
-            url (str, optional): URL сервера. По умолчанию из KIWI_TCMS_API_URL.
-            username (str, optional): Имя пользователя. По умолчанию из KIWI_TCMS_API_USERNAME.
-            password (str, optional): Пароль. По умолчанию из KIWI_TCMS_API_PASSWORD.
-            verify_ssl (bool, optional): Проверять SSL. По умолчанию из KIWI_TCMS_API_VERIFY_SSL.
-            _autoconnect (bool): Выполнить вход при создании объекта (внутренний флаг).
+            url (str, optional): Server URL. Defaults to KIWI_TCMS_API_URL.
+            username (str, optional): Username. Defaults to KIWI_TCMS_API_USERNAME.
+            password (str, optional): Password. Defaults to KIWI_TCMS_API_PASSWORD.
+            verify_ssl (bool, optional): Verify SSL. Defaults to KIWI_TCMS_API_VERIFY_SSL.
+            _autoconnect (bool): Perform login when the object is created (internal flag).
         """
         self.url = (url or KIWI_TCMS_API_URL).rstrip('/')
         self.username = username or KIWI_TCMS_API_USERNAME
@@ -64,18 +64,18 @@ class KiwiTCMSApi:
 
     @classmethod
     def configure(cls, url=None, username=None, password=None, verify_ssl=None):
-        """Создать экземпляр без немедленного подключения.
+        """Create an instance without an immediate connection.
 
-        Позволяет настроить параметры заранее и вызвать connect() позже.
+        Allows parameters to be configured in advance and connect() to be called later.
 
         Args:
-            url (str, optional): URL сервера.
-            username (str, optional): Имя пользователя.
-            password (str, optional): Пароль.
-            verify_ssl (bool, optional): Проверять SSL.
+            url (str, optional): Server URL.
+            username (str, optional): Username.
+            password (str, optional): Password.
+            verify_ssl (bool, optional): Verify SSL.
 
         Returns:
-            KiwiTCMSApi: ненастроенный (не подключённый) экземпляр.
+            KiwiTCMSApi: unconfigured (not connected) instance.
 
         Example:
             rpc = KiwiTCMSApi.configure(url='https://tcms.example.com', username='admin', password='secret')
@@ -85,13 +85,13 @@ class KiwiTCMSApi:
 
     @classmethod
     def from_config(cls, config):
-        """Создать экземпляр из словаря конфигурации.
+        """Create an instance from a configuration dictionary.
 
         Args:
-            config (dict): Словарь с ключами url, username, password, verify_ssl (все необязательные).
+            config (dict): Dictionary with keys url, username, password, verify_ssl (all optional).
 
         Returns:
-            KiwiTCMSApi: подключённый экземпляр.
+            KiwiTCMSApi: connected instance.
 
         Example:
             cfg = {
@@ -110,10 +110,10 @@ class KiwiTCMSApi:
         )
 
     def connect(self):
-        """Выполнить вход в систему (используется после configure()).
+        """Perform login (used after configure()).
 
         Returns:
-            KiwiTCMSApi: self (для цепочки вызовов).
+            KiwiTCMSApi: self (for method chaining).
 
         Example:
             rpc = KiwiTCMSApi.configure(url='https://tcms.example.com', username='admin', password='secret')
@@ -123,14 +123,14 @@ class KiwiTCMSApi:
         return self
 
     def _login(self):
-        """Вход и получение CSRF токена + Cookies"""
+        """Login and obtain CSRF token + Cookies"""
         login_url = f"{self.url}/accounts/login/"
 
         resp = self.session.get(login_url, verify=self.verify_ssl)
         soup = BeautifulSoup(resp.text, 'html.parser')
         csrf = soup.find('input', {'name': 'csrfmiddlewaretoken'})
         if not csrf:
-            raise Exception("Не удалось получить CSRF токен")
+            raise Exception("Failed to obtain CSRF token")
 
         data = {
             'username': self.username,
@@ -142,19 +142,19 @@ class KiwiTCMSApi:
         resp = self.session.post(login_url, data=data, headers=headers, verify=self.verify_ssl)
 
         if "accounts/login" in resp.url:
-            raise Exception("Неверный логин или пароль")
+            raise Exception("Invalid username or password")
 
-        print(f"✅ Вход выполнен ({self.username})")
+        print(f"✅ Login successful ({self.username})")
 
     def exec(self, method, params=None):
-        """Вызов метода JSON-RPC API.
+        """Call a JSON-RPC API method.
 
         Args:
-            method (str): Имя метода, например 'Product.filter'
-            params (list): Список позиционных параметров
+            method (str): Method name, e.g. 'Product.filter'
+            params (list): List of positional parameters
 
         Returns:
-            Результат вызова метода
+            Result of the method call
         """
         if params is None:
             params = []
@@ -181,10 +181,10 @@ class KiwiTCMSApi:
         return result.get("result")
 
     def discover_methods(self, verbose=True):
-        """Проверка доступности известных методов.
+        """Check the availability of known methods.
 
         Args:
-            verbose (bool): Выводить подробную информацию
+            verbose (bool): Print detailed information
 
         Returns:
             dict: {'available': [...], 'unavailable': [...], 'requires_params': [...]}
@@ -194,7 +194,7 @@ class KiwiTCMSApi:
         requires_params = []
 
         if verbose:
-            print("🔍 Проверка доступных методов...")
+            print("🔍 Checking available methods...")
 
         for method in self.KNOWN_METHODS:
             try:
@@ -205,18 +205,18 @@ class KiwiTCMSApi:
                 if "Method not found" not in str(e):
                     available.append(method)
                     requires_params.append(method)
-                    if verbose: print(f"  ✅ {method} (требует параметров)")
+                    if verbose: print(f"  ✅ {method} (requires parameters)")
                 else:
                     unavailable.append(method)
                     if verbose: print(f"  ❌ {method}")
 
         if verbose:
-            print(f"\n✅ Доступно: {len(available)} | ❌ Недоступно: {len(unavailable)}")
+            print(f"\n✅ Available: {len(available)} | ❌ Unavailable: {len(unavailable)}")
 
         return {'available': available, 'unavailable': unavailable, 'requires_params': requires_params}
 
     def __getattr__(self, name):
-        """Позволяет вызывать методы как rpc.Product.filter()"""
+        """Allows calling methods as rpc.Product.filter()"""
         class APIMethod:
             def __init__(self, api, module):
                 self.api = api
@@ -229,23 +229,23 @@ class KiwiTCMSApi:
         return APIMethod(self, name)
 
     # =========================================================================
-    # СТАТИЧЕСКИЕ МЕТОДЫ С ЯВНЫМИ ПАРАМЕТРАМИ
-    # Источник: https://kiwitcms.readthedocs.io/en/latest/modules/tcms.rpc.api.html
+    # STATIC METHODS WITH EXPLICIT PARAMETERS
+    # Source: https://kiwitcms.readthedocs.io/en/latest/modules/tcms.rpc.api.html
     # =========================================================================
 
     # === Attachment ===
 
     def Attachment_remove_attachment(self, attachment_id):
-        """Удалить вложение по его ID.
+        """Delete an attachment by its ID.
 
         Args:
-            attachment_id (int): PK вложения
+            attachment_id (int): Attachment PK
 
         Returns:
             None
 
         Raises:
-            Exception: если вложение не найдено или удаление не удалось
+            Exception: if the attachment is not found or deletion failed
 
         Example:
             rpc.Attachment_remove_attachment(42)
@@ -255,17 +255,17 @@ class KiwiTCMSApi:
     # === Auth ===
 
     def Auth_login(self, username, password):
-        """Войти в систему и получить ID сессии.
+        """Log in and obtain the session ID.
 
         Args:
-            username (str): Имя пользователя
-            password (str): Пароль
+            username (str): Username
+            password (str): Password
 
         Returns:
-            str: ID сессии
+            str: Session ID
 
         Raises:
-            PermissionDenied: если учётные данные неверны
+            PermissionDenied: if the credentials are invalid
 
         Example:
             session_id = rpc.Auth_login('admin', 'secret')
@@ -273,7 +273,7 @@ class KiwiTCMSApi:
         return self.exec('Auth.login', [username, password])
 
     def Auth_logout(self):
-        """Завершить текущую сессию.
+        """Terminate the current session.
 
         Returns:
             None
@@ -286,13 +286,13 @@ class KiwiTCMSApi:
     # === Bug ===
 
     def Bug_details(self, url):
-        """Получить детали бага по URL в баг-трекере.
+        """Get bug details by URL in the bug tracker.
 
         Args:
-            url (str): URL бага во внешнем трекере
+            url (str): Bug URL in the external tracker
 
         Returns:
-            dict: Детали бага (структура зависит от трекера)
+            dict: Bug details (structure depends on the tracker)
 
         Example:
             details = rpc.Bug_details('https://bugzilla.example.com/show_bug.cgi?id=123')
@@ -300,14 +300,14 @@ class KiwiTCMSApi:
         return self.exec('Bug.details', [url])
 
     def Bug_report(self, execution_id, tracker_id):
-        """Создать отчёт о баге в трекере на основе результата выполнения.
+        """Create a bug report in the tracker based on the execution result.
 
         Args:
-            execution_id (int): PK TestExecution
-            tracker_id (int): PK BugSystem (трекера багов)
+            execution_id (int): TestExecution PK
+            tracker_id (int): BugSystem PK (bug tracker)
 
         Returns:
-            dict: {'success': True, 'url': '...'} или {'success': False, 'message': '...'}
+            dict: {'success': True, 'url': '...'} or {'success': False, 'message': '...'}
 
         Example:
             result = rpc.Bug_report(execution_id=101, tracker_id=1)
@@ -318,10 +318,10 @@ class KiwiTCMSApi:
     # === BugTracker ===
 
     def BugTracker_create(self, values):
-        """Создать новый трекер багов (BugSystem).
+        """Create a new bug tracker (BugSystem).
 
         Args:
-            values (dict): Поля модели BugSystem, например:
+            values (dict): BugSystem model fields, e.g.:
                 {
                     'name': 'Jira',
                     'tracker_type': 'tcms_github_integration.issues.API',
@@ -329,11 +329,11 @@ class KiwiTCMSApi:
                 }
 
         Returns:
-            dict: Сериализованный объект BugSystem
+            dict: Serialized BugSystem object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав testcases.add_bugsystem
+            ValueError: invalid input data
+            PermissionDenied: no testcases.add_bugsystem permission
 
         Example:
             bt = rpc.BugTracker_create({'name': 'GitHub', 'base_url': 'https://github.com/org/repo'})
@@ -341,17 +341,17 @@ class KiwiTCMSApi:
         return self.exec('BugTracker.create', [values])
 
     def BugTracker_filter(self, query=None):
-        """Найти трекеры багов по фильтру.
+        """Find bug trackers by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации полей BugSystem.
-                Пустой dict или None — вернуть все.
+            query (dict, optional): BugSystem field filter conditions.
+                Empty dict or None — return all.
 
         Returns:
-            list[dict]: Список объектов BugSystem
+            list[dict]: List of BugSystem objects
 
         Raises:
-            PermissionDenied: нет прав testcases.view_bugsystem
+            PermissionDenied: no testcases.view_bugsystem permission
 
         Example:
             trackers = rpc.BugTracker_filter({'name__icontains': 'jira'})
@@ -361,18 +361,18 @@ class KiwiTCMSApi:
     # === Build ===
 
     def Build_create(self, values):
-        """Создать новую сборку (Build).
+        """Create a new build (Build).
 
         Args:
-            values (dict): Поля модели Build, например:
+            values (dict): Build model fields, e.g.:
                 {'name': '1.0-beta', 'version': 10, 'is_active': True}
 
         Returns:
-            dict: Сериализованный объект Build
+            dict: Serialized Build object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_build
+            ValueError: invalid input data
+            PermissionDenied: no management.add_build permission
 
         Example:
             build = rpc.Build_create({'name': '2.0.0', 'version': 5})
@@ -380,13 +380,13 @@ class KiwiTCMSApi:
         return self.exec('Build.create', [values])
 
     def Build_filter(self, query=None):
-        """Найти сборки по фильтру.
+        """Find builds by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации полей Build.
+            query (dict, optional): Build field filter conditions.
 
         Returns:
-            list[dict]: Список объектов Build
+            list[dict]: List of Build objects
 
         Example:
             builds = rpc.Build_filter({'version': 10, 'is_active': True})
@@ -395,19 +395,19 @@ class KiwiTCMSApi:
         return self.exec('Build.filter', [query or {}])
 
     def Build_update(self, build_id, values):
-        """Обновить поля сборки.
+        """Update build fields.
 
         Args:
-            build_id (int): PK сборки
-            values (dict): Новые значения полей, например {'is_active': False}
+            build_id (int): Build PK
+            values (dict): New field values, e.g. {'is_active': False}
 
         Returns:
-            dict: Сериализованный обновлённый объект Build
+            dict: Serialized updated Build object
 
         Raises:
-            Build.DoesNotExist: сборка не найдена
-            PermissionDenied: нет прав management.change_build
-            ValueError: некорректные данные
+            Build.DoesNotExist: build not found
+            PermissionDenied: no management.change_build permission
+            ValueError: invalid data
 
         Example:
             rpc.Build_update(12, {'name': '2.0.1-rc1', 'is_active': True})
@@ -417,18 +417,18 @@ class KiwiTCMSApi:
     # === Category ===
 
     def Category_create(self, values):
-        """Создать новую категорию тест-кейсов.
+        """Create a new test case category.
 
         Args:
-            values (dict): Поля модели Category, например:
+            values (dict): Category model fields, e.g.:
                 {'name': 'Regression', 'product': 1}
 
         Returns:
-            dict: Сериализованный объект Category
+            dict: Serialized Category object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав testcases.add_category
+            ValueError: invalid input data
+            PermissionDenied: no testcases.add_category permission
 
         Example:
             cat = rpc.Category_create({'name': 'Smoke', 'product': 1})
@@ -436,13 +436,13 @@ class KiwiTCMSApi:
         return self.exec('Category.create', [values])
 
     def Category_filter(self, query=None):
-        """Найти категории по фильтру.
+        """Find categories by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Category
+            list[dict]: List of Category objects
 
         Example:
             cats = rpc.Category_filter({'product': 1})
@@ -452,18 +452,18 @@ class KiwiTCMSApi:
     # === Classification ===
 
     def Classification_create(self, values):
-        """Создать новую классификацию продуктов.
+        """Create a new product classification.
 
         Args:
-            values (dict): Поля модели Classification, например:
+            values (dict): Classification model fields, e.g.:
                 {'name': 'Enterprise'}
 
         Returns:
-            dict: Сериализованный объект Classification
+            dict: Serialized Classification object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_classification
+            ValueError: invalid input data
+            PermissionDenied: no management.add_classification permission
 
         Example:
             cls = rpc.Classification_create({'name': 'Cloud'})
@@ -471,13 +471,13 @@ class KiwiTCMSApi:
         return self.exec('Classification.create', [values])
 
     def Classification_filter(self, query=None):
-        """Найти классификации по фильтру.
+        """Find classifications by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Classification
+            list[dict]: List of Classification objects
 
         Example:
             classifications = rpc.Classification_filter({'name__icontains': 'cloud'})
@@ -487,20 +487,20 @@ class KiwiTCMSApi:
     # === Component ===
 
     def Component_create(self, values):
-        """Создать новый компонент продукта.
+        """Create a new product component.
 
         Args:
-            values (dict): Поля модели Component, например:
+            values (dict): Component model fields, e.g.:
                 {'name': 'Backend', 'product': 1, 'initial_owner': 'admin'}
-                Если initial_owner_id/initial_qa_owner_id не указаны,
-                используется текущий пользователь.
+                If initial_owner_id/initial_qa_owner_id are not specified,
+                the current user is used.
 
         Returns:
-            dict: Сериализованный объект Component
+            dict: Serialized Component object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_component
+            ValueError: invalid input data
+            PermissionDenied: no management.add_component permission
 
         Example:
             comp = rpc.Component_create({'name': 'API', 'product': 1})
@@ -508,13 +508,13 @@ class KiwiTCMSApi:
         return self.exec('Component.create', [values])
 
     def Component_filter(self, query=None):
-        """Найти компоненты по фильтру.
+        """Find components by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Component
+            list[dict]: List of Component objects
 
         Example:
             comps = rpc.Component_filter({'product': 1, 'name__icontains': 'api'})
@@ -522,18 +522,18 @@ class KiwiTCMSApi:
         return self.exec('Component.filter', [query or {}])
 
     def Component_update(self, component_id, values):
-        """Обновить поля компонента.
+        """Update component fields.
 
         Args:
-            component_id (int): PK компонента
-            values (dict): Новые значения полей
+            component_id (int): Component PK
+            values (dict): New field values
 
         Returns:
-            dict: Сериализованный обновлённый объект Component
+            dict: Serialized updated Component object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав management.change_component
+            ValueError: invalid data
+            PermissionDenied: no management.change_component permission
 
         Example:
             rpc.Component_update(5, {'name': 'REST API', 'initial_owner': 'dev_user'})
@@ -543,20 +543,20 @@ class KiwiTCMSApi:
     # === Environment ===
 
     def Environment_add_property(self, environment_id, name, value):
-        """Добавить свойство к среде окружения.
+        """Add a property to an environment.
 
-        Дубликаты игнорируются без ошибок.
+        Duplicates are silently ignored.
 
         Args:
-            environment_id (int): PK среды
-            name (str): Название свойства
-            value (str): Значение свойства
+            environment_id (int): Environment PK
+            name (str): Property name
+            value (str): Property value
 
         Returns:
-            dict: Сериализованный объект EnvironmentProperty
+            dict: Serialized EnvironmentProperty object
 
         Raises:
-            PermissionDenied: нет прав testruns.add_environmentproperty
+            PermissionDenied: no testruns.add_environmentproperty permission
 
         Example:
             rpc.Environment_add_property(3, 'os', 'Ubuntu 22.04')
@@ -564,18 +564,18 @@ class KiwiTCMSApi:
         return self.exec('Environment.add_property', [environment_id, name, value])
 
     def Environment_create(self, values):
-        """Создать новую среду окружения.
+        """Create a new environment.
 
         Args:
-            values (dict): Поля модели Environment, например:
+            values (dict): Environment model fields, e.g.:
                 {'name': 'Production'}
 
         Returns:
-            dict: Сериализованный объект Environment
+            dict: Serialized Environment object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав testruns.add_environment
+            ValueError: invalid input data
+            PermissionDenied: no testruns.add_environment permission
 
         Example:
             env = rpc.Environment_create({'name': 'Staging', 'description': 'Pre-prod env'})
@@ -583,16 +583,16 @@ class KiwiTCMSApi:
         return self.exec('Environment.create', [values])
 
     def Environment_filter(self, query=None):
-        """Найти среды окружения по фильтру.
+        """Find environments by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Environment
+            list[dict]: List of Environment objects
 
         Raises:
-            PermissionDenied: нет прав testruns.view_environment
+            PermissionDenied: no testruns.view_environment permission
 
         Example:
             envs = rpc.Environment_filter({'name__icontains': 'prod'})
@@ -600,17 +600,17 @@ class KiwiTCMSApi:
         return self.exec('Environment.filter', [query or {}])
 
     def Environment_properties(self, query=None):
-        """Получить свойства сред окружения.
+        """Get environment properties.
 
         Args:
-            query (dict, optional): Условия фильтрации полей EnvironmentProperty,
-                например {'environment': 3} или {'name': 'os'}
+            query (dict, optional): EnvironmentProperty field filter conditions,
+                e.g. {'environment': 3} or {'name': 'os'}
 
         Returns:
-            list[dict]: Список объектов EnvironmentProperty
+            list[dict]: List of EnvironmentProperty objects
 
         Raises:
-            PermissionDenied: нет прав testruns.view_environmentproperty
+            PermissionDenied: no testruns.view_environmentproperty permission
 
         Example:
             props = rpc.Environment_properties({'environment': 3})
@@ -618,17 +618,17 @@ class KiwiTCMSApi:
         return self.exec('Environment.properties', [query or {}])
 
     def Environment_remove_property(self, query):
-        """Удалить свойства среды по фильтру.
+        """Delete environment properties by filter.
 
         Args:
-            query (dict): Условия фильтрации полей EnvironmentProperty,
-                например {'environment': 3, 'name': 'os'}
+            query (dict): EnvironmentProperty field filter conditions,
+                e.g. {'environment': 3, 'name': 'os'}
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testruns.delete_environmentproperty
+            PermissionDenied: no testruns.delete_environmentproperty permission
 
         Example:
             rpc.Environment_remove_property({'environment': 3, 'name': 'browser'})
@@ -638,18 +638,18 @@ class KiwiTCMSApi:
     # === Group ===
 
     def Group_filter(self, query=None):
-        """Найти группы пользователей по фильтру.
+        """Find user groups by filter.
 
-        Добавлено в v15.3.
+        Added in v15.3.
 
         Args:
-            query (dict, optional): Условия фильтрации полей Group.
+            query (dict, optional): Group field filter conditions.
 
         Returns:
-            list[dict]: Список объектов Group
+            list[dict]: List of Group objects
 
         Raises:
-            PermissionDenied: нет прав auth.view_group
+            PermissionDenied: no auth.view_group permission
 
         Example:
             groups = rpc.Group_filter({'name': 'Testers'})
@@ -657,17 +657,17 @@ class KiwiTCMSApi:
         return self.exec('Group.filter', [query or {}])
 
     def Group_permissions(self, group_id):
-        """Получить список прав группы.
+        """Get the list of permissions for a group.
 
         Args:
-            group_id (int): PK группы
+            group_id (int): Group PK
 
         Returns:
-            list[str]: Список меток разрешений, например ['auth.view_user', ...]
+            list[str]: List of permission labels, e.g. ['auth.view_user', ...]
 
         Raises:
-            PermissionDenied: нет прав auth.view_group
-            DoesNotExist: группа не найдена
+            PermissionDenied: no auth.view_group permission
+            DoesNotExist: group not found
 
         Example:
             perms = rpc.Group_permissions(2)
@@ -675,17 +675,17 @@ class KiwiTCMSApi:
         return self.exec('Group.permissions', [group_id])
 
     def Group_users(self, group_id):
-        """Получить пользователей группы.
+        """Get users in a group.
 
         Args:
-            group_id (int): PK группы
+            group_id (int): Group PK
 
         Returns:
-            list[dict]: Список объектов User (без поля password)
+            list[dict]: List of User objects (without the password field)
 
         Raises:
-            PermissionDenied: нет прав auth.view_group или auth.view_user
-            DoesNotExist: группа не найдена
+            PermissionDenied: no auth.view_group or auth.view_user permission
+            DoesNotExist: group not found
 
         Example:
             users = rpc.Group_users(2)
@@ -695,27 +695,27 @@ class KiwiTCMSApi:
     # === Kiwitcms ===
 
     def Kiwitcms_version(self):
-        """Получить текущую версию сервера Kiwi TCMS.
+        """Get the current Kiwi TCMS server version.
 
         Returns:
-            str: Строка версии, например '15.3'
+            str: Version string, e.g. '15.3'
 
         Example:
             ver = rpc.Kiwitcms_version()
-            print(f'Версия: {ver}')
+            print(f'Version: {ver}')
         """
         return self.exec('Kiwitcms.version', [])
 
     # === Markdown ===
 
     def Markdown_render(self, text):
-        """Конвертировать Markdown в HTML.
+        """Convert Markdown to HTML.
 
         Args:
-            text (str): Текст в формате Markdown
+            text (str): Text in Markdown format
 
         Returns:
-            str: HTML-разметка
+            str: HTML markup
 
         Example:
             html = rpc.Markdown_render('# Hello\\n\\nWorld **bold**')
@@ -725,18 +725,18 @@ class KiwiTCMSApi:
     # === PlanType ===
 
     def PlanType_create(self, values):
-        """Создать новый тип плана тестирования.
+        """Create a new test plan type.
 
         Args:
-            values (dict): Поля модели PlanType, например:
-                {'name': 'Regression', 'description': 'Регрессионное тестирование'}
+            values (dict): PlanType model fields, e.g.:
+                {'name': 'Regression', 'description': 'Regression testing'}
 
         Returns:
-            dict: Сериализованный объект PlanType
+            dict: Serialized PlanType object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав testplans.add_plantype
+            ValueError: invalid input data
+            PermissionDenied: no testplans.add_plantype permission
 
         Example:
             pt = rpc.PlanType_create({'name': 'Smoke'})
@@ -744,13 +744,13 @@ class KiwiTCMSApi:
         return self.exec('PlanType.create', [values])
 
     def PlanType_filter(self, query=None):
-        """Найти типы планов тестирования по фильтру.
+        """Find test plan types by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов PlanType
+            list[dict]: List of PlanType objects
 
         Example:
             pts = rpc.PlanType_filter({'name__icontains': 'smoke'})
@@ -760,20 +760,20 @@ class KiwiTCMSApi:
     # === Priority ===
 
     def Priority_create(self, values):
-        """Создать новый приоритет тест-кейса.
+        """Create a new test case priority.
 
-        Добавлено в v15.2.
+        Added in v15.2.
 
         Args:
-            values (dict): Поля модели Priority, например:
+            values (dict): Priority model fields, e.g.:
                 {'value': 'P1', 'is_active': True}
 
         Returns:
-            dict: Сериализованный объект Priority
+            dict: Serialized Priority object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_priority
+            ValueError: invalid input data
+            PermissionDenied: no management.add_priority permission
 
         Example:
             p = rpc.Priority_create({'value': 'Critical', 'is_active': True})
@@ -781,13 +781,13 @@ class KiwiTCMSApi:
         return self.exec('Priority.create', [values])
 
     def Priority_filter(self, query=None):
-        """Найти приоритеты по фильтру.
+        """Find priorities by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Priority
+            list[dict]: List of Priority objects
 
         Example:
             priorities = rpc.Priority_filter({'is_active': True})
@@ -797,18 +797,18 @@ class KiwiTCMSApi:
     # === Product ===
 
     def Product_create(self, values):
-        """Создать новый продукт.
+        """Create a new product.
 
         Args:
-            values (dict): Поля модели Product, например:
+            values (dict): Product model fields, e.g.:
                 {'name': 'MyApp', 'classification': 1, 'description': '...'}
 
         Returns:
-            dict: Сериализованный объект Product
+            dict: Serialized Product object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_product
+            ValueError: invalid input data
+            PermissionDenied: no management.add_product permission
 
         Example:
             prod = rpc.Product_create({'name': 'Backend Service', 'classification': 1})
@@ -816,14 +816,14 @@ class KiwiTCMSApi:
         return self.exec('Product.create', [values])
 
     def Product_filter(self, query=None):
-        """Найти продукты по фильтру.
+        """Find products by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации, например:
+            query (dict, optional): Filter conditions, e.g.:
                 {'name': 'Red Hat Enterprise Linux 5'}
 
         Returns:
-            list[dict]: Список объектов Product
+            list[dict]: List of Product objects
 
         Example:
             products = rpc.Product_filter({'name__icontains': 'backend'})
@@ -834,19 +834,19 @@ class KiwiTCMSApi:
     # === Tag ===
 
     def Tag_create(self, values):
-        """Создать новый тег.
+        """Create a new tag.
 
-        Добавлено в v15.2.
+        Added in v15.2.
 
         Args:
-            values (dict): Поля модели Tag, например: {'name': 'regression'}
+            values (dict): Tag model fields, e.g.: {'name': 'regression'}
 
         Returns:
-            dict: Сериализованный объект Tag
+            dict: Serialized Tag object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав management.add_tag
+            ValueError: invalid input data
+            PermissionDenied: no management.add_tag permission
 
         Example:
             tag = rpc.Tag_create({'name': 'smoke-test'})
@@ -854,13 +854,13 @@ class KiwiTCMSApi:
         return self.exec('Tag.create', [values])
 
     def Tag_filter(self, query=None):
-        """Найти теги по фильтру.
+        """Find tags by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Tag
+            list[dict]: List of Tag objects
 
         Example:
             tags = rpc.Tag_filter({'name__startswith': 'smoke'})
@@ -870,18 +870,18 @@ class KiwiTCMSApi:
     # === Template ===
 
     def Template_create(self, values):
-        """Создать новый шаблон тест-кейса.
+        """Create a new test case template.
 
         Args:
-            values (dict): Поля модели Template, например:
+            values (dict): Template model fields, e.g.:
                 {'name': 'Login Template', 'template': '## Steps\n1. Open...'}
 
         Returns:
-            dict: Сериализованный объект Template
+            dict: Serialized Template object
 
         Raises:
-            ValueError: некорректные входные данные
-            PermissionDenied: нет прав testcases.add_template
+            ValueError: invalid input data
+            PermissionDenied: no testcases.add_template permission
 
         Example:
             tmpl = rpc.Template_create({'name': 'API Test', 'template': '## Setup\n## Steps'})
@@ -889,16 +889,16 @@ class KiwiTCMSApi:
         return self.exec('Template.create', [values])
 
     def Template_filter(self, query=None):
-        """Найти шаблоны по фильтру.
+        """Find templates by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов Template
+            list[dict]: List of Template objects
 
         Raises:
-            PermissionDenied: нет прав testcases.view_template
+            PermissionDenied: no testcases.view_template permission
 
         Example:
             templates = rpc.Template_filter({'name__icontains': 'api'})
@@ -908,12 +908,12 @@ class KiwiTCMSApi:
     # === TestCase ===
 
     def TestCase_add_attachment(self, case_id, filename, b64content):
-        """Добавить вложение к тест-кейсу.
+        """Add an attachment to a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            filename (str): Имя файла, например 'screenshot.png'
-            b64content (str): Содержимое файла в кодировке Base64
+            case_id (int): Test case PK
+            filename (str): File name, e.g. 'screenshot.png'
+            b64content (str): File content encoded in Base64
 
         Returns:
             None
@@ -927,27 +927,27 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_attachment', [case_id, filename, b64content])
 
     def TestCase_add_comment(self, case_id, comment, user_id=None, submit_date=None):
-        """Добавить комментарий к тест-кейсу.
+        """Add a comment to a test case.
 
-        Комментарии отображаются только при ревью тест-кейса в веб-интерфейсе.
-        Суперпользователь может переопределить автора и дату.
+        Comments are only displayed during test case review in the web interface.
+        A superuser can override the author and date.
 
         Args:
-            case_id (int): PK тест-кейса
-            comment (str): Текст комментария
-            user_id (int, optional): PK пользователя (только для суперпользователей)
-            submit_date (str, optional): Дата в формате ISO (только для суперпользователей)
+            case_id (int): Test case PK
+            comment (str): Comment text
+            user_id (int, optional): User PK (superusers only)
+            submit_date (str, optional): Date in ISO format (superusers only)
 
         Returns:
-            dict: Сериализованный объект Comment
+            dict: Serialized Comment object
 
         Raises:
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
 
         Example:
-            rpc.TestCase_add_comment(101, 'Проверить на версии 2.0')
-            rpc.TestCase_add_comment(101, 'Исторический комментарий', user_id=5, submit_date='2024-01-01T10:00:00')
+            rpc.TestCase_add_comment(101, 'Verify on version 2.0')
+            rpc.TestCase_add_comment(101, 'Historical comment', user_id=5, submit_date='2024-01-01T10:00:00')
         """
         params = [case_id, comment]
         if user_id is not None:
@@ -957,18 +957,18 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_comment', params)
 
     def TestCase_add_component(self, case_id, component):
-        """Привязать компонент к тест-кейсу по имени.
+        """Link a component to a test case by name.
 
         Args:
-            case_id (int): PK тест-кейса
-            component (str): Название компонента
+            case_id (int): Test case PK
+            component (str): Component name
 
         Returns:
-            dict: Сериализованный объект Component
+            dict: Serialized Component object
 
         Raises:
-            PermissionDenied: нет прав
-            DoesNotExist: тест-кейс или компонент не найден
+            PermissionDenied: insufficient permissions
+            DoesNotExist: test case or component not found
 
         Example:
             rpc.TestCase_add_component(101, 'Backend API')
@@ -976,20 +976,20 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_component', [case_id, component])
 
     def TestCase_add_notification_cc(self, case_id, cc_list):
-        """Добавить email-адреса в список уведомлений тест-кейса.
+        """Add email addresses to the test case notification list.
 
         Args:
-            case_id (int): PK тест-кейса
-            cc_list (list[str]): Список email-адресов
+            case_id (int): Test case PK
+            cc_list (list[str]): List of email addresses
 
         Returns:
             None
 
         Raises:
-            TypeError: неверный тип аргументов
-            ValidationError: некорректный email
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
+            TypeError: wrong argument type
+            ValidationError: invalid email
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
 
         Example:
             rpc.TestCase_add_notification_cc(101, ['qa@example.com', 'lead@example.com'])
@@ -997,20 +997,20 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_notification_cc', [case_id, cc_list])
 
     def TestCase_add_property(self, case_id, name, value):
-        """Добавить произвольное свойство к тест-кейсу.
+        """Add an arbitrary property to a test case.
 
-        Дубликаты игнорируются без ошибок.
+        Duplicates are silently ignored.
 
         Args:
-            case_id (int): PK тест-кейса
-            name (str): Название свойства
-            value (str): Значение свойства
+            case_id (int): Test case PK
+            name (str): Property name
+            value (str): Property value
 
         Returns:
-            dict: Сериализованный объект Property
+            dict: Serialized Property object
 
         Raises:
-            PermissionDenied: нет прав
+            PermissionDenied: insufficient permissions
 
         Example:
             rpc.TestCase_add_property(101, 'jira_ticket', 'PROJ-123')
@@ -1018,19 +1018,19 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_property', [case_id, name, value])
 
     def TestCase_add_tag(self, case_id, tag):
-        """Добавить тег к тест-кейсу.
+        """Add a tag to a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            tag (str): Название тега
+            case_id (int): Test case PK
+            tag (str): Tag name
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
-            Tag.DoesNotExist: тег не найден
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
+            Tag.DoesNotExist: tag not found
 
         Example:
             rpc.TestCase_add_tag(101, 'regression')
@@ -1038,17 +1038,17 @@ class KiwiTCMSApi:
         return self.exec('TestCase.add_tag', [case_id, tag])
 
     def TestCase_comments(self, case_id):
-        """Получить все комментарии тест-кейса.
+        """Get all comments of a test case.
 
         Args:
-            case_id (int): PK тест-кейса
+            case_id (int): Test case PK
 
         Returns:
-            list[dict]: Список объектов Comment
+            list[dict]: List of Comment objects
 
         Raises:
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
 
         Example:
             comments = rpc.TestCase_comments(101)
@@ -1058,46 +1058,46 @@ class KiwiTCMSApi:
         return self.exec('TestCase.comments', [case_id])
 
     def TestCase_create(self, values):
-        """Создать новый тест-кейс.
+        """Create a new test case.
 
         Args:
-            values (dict): Поля тест-кейса. Обязательные поля:
-                - category (int): PK категории
-                - product (int): PK продукта
-                - summary (str): Краткое описание
-                - priority (int): PK приоритета
-                Необязательные: is_automated, text, notes, status, etc.
+            values (dict): Test case fields. Required fields:
+                - category (int): Category PK
+                - product (int): Product PK
+                - summary (str): Brief description
+                - priority (int): Priority PK
+                Optional: is_automated, text, notes, status, etc.
 
         Returns:
-            dict: Сериализованный объект TestCase
+            dict: Serialized TestCase object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав
+            ValueError: invalid data
+            PermissionDenied: insufficient permissions
 
         Example:
             tc = rpc.TestCase_create({
                 'product': 1,
                 'category': 2,
                 'priority': 1,
-                'summary': 'Проверить авторизацию',
-                'text': '## Шаги\\n1. Открыть страницу входа...',
+                'summary': 'Verify authorization',
+                'text': '## Steps\\n1. Open the login page...',
                 'is_automated': False
             })
         """
         return self.exec('TestCase.create', [values])
 
     def TestCase_filter(self, query=None):
-        """Найти тест-кейсы по фильтру.
+        """Find test cases by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации. Примеры:
-                {'product': 1} — тест-кейсы продукта
-                {'summary__icontains': 'login'} — поиск по заголовку
-                {'plan': 5} — тест-кейсы плана
+            query (dict, optional): Filter conditions. Examples:
+                {'product': 1} — test cases for a product
+                {'summary__icontains': 'login'} — search by title
+                {'plan': 5} — test cases in a plan
 
         Returns:
-            list[dict]: Список объектов TestCase с последним текстом
+            list[dict]: List of TestCase objects with the latest text
 
         Example:
             cases = rpc.TestCase_filter({'product': 1, 'is_automated': False})
@@ -1105,16 +1105,16 @@ class KiwiTCMSApi:
         return self.exec('TestCase.filter', [query or {}])
 
     def TestCase_get_notification_cc(self, case_id):
-        """Получить список email-адресов для уведомлений тест-кейса.
+        """Get the list of email addresses for test case notifications.
 
         Args:
-            case_id (int): PK тест-кейса
+            case_id (int): Test case PK
 
         Returns:
-            list[str]: Список email-адресов
+            list[str]: List of email addresses
 
         Raises:
-            TestCase.DoesNotExist: тест-кейс не найден
+            TestCase.DoesNotExist: test case not found
 
         Example:
             cc = rpc.TestCase_get_notification_cc(101)
@@ -1122,14 +1122,14 @@ class KiwiTCMSApi:
         return self.exec('TestCase.get_notification_cc', [case_id])
 
     def TestCase_history(self, case_id, query=None):
-        """Получить историю изменений тест-кейса.
+        """Get the change history of a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            query (dict, optional): Дополнительный фильтр по полям истории
+            case_id (int): Test case PK
+            query (dict, optional): Additional filter on history fields
 
         Returns:
-            list[dict]: Список объектов HistoricalTestCase
+            list[dict]: List of HistoricalTestCase objects
 
         Example:
             history = rpc.TestCase_history(101)
@@ -1141,16 +1141,16 @@ class KiwiTCMSApi:
         return self.exec('TestCase.history', params)
 
     def TestCase_list_attachments(self, case_id):
-        """Получить список вложений тест-кейса.
+        """Get the list of attachments for a test case.
 
         Args:
-            case_id (int): PK тест-кейса
+            case_id (int): Test case PK
 
         Returns:
-            list: Метаданные вложений с URL для скачивания
+            list: Attachment metadata with download URLs
 
         Raises:
-            TestCase.DoesNotExist: тест-кейс не найден
+            TestCase.DoesNotExist: test case not found
 
         Example:
             attachments = rpc.TestCase_list_attachments(101)
@@ -1160,17 +1160,17 @@ class KiwiTCMSApi:
         return self.exec('TestCase.list_attachments', [case_id])
 
     def TestCase_properties(self, query=None):
-        """Получить свойства тест-кейсов по фильтру.
+        """Get test case properties by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации свойств,
-                например {'case': 101} или {'name': 'jira_ticket'}
+            query (dict, optional): Property filter conditions,
+                e.g. {'case': 101} or {'name': 'jira_ticket'}
 
         Returns:
-            list[dict]: Список объектов Property
+            list[dict]: List of Property objects
 
         Raises:
-            PermissionDenied: нет прав
+            PermissionDenied: insufficient permissions
 
         Example:
             props = rpc.TestCase_properties({'case': 101})
@@ -1178,16 +1178,16 @@ class KiwiTCMSApi:
         return self.exec('TestCase.properties', [query or {}])
 
     def TestCase_remove(self, query):
-        """Удалить тест-кейсы по фильтру.
+        """Delete test cases by filter.
 
         Args:
-            query (dict): Условия фильтрации. Осторожно: удаляет все совпадения!
+            query (dict): Filter conditions. Warning: deletes all matches!
 
         Returns:
-            tuple: (количество удалённых, словарь разбивки по типам)
+            tuple: (number of deleted records, breakdown dict by type)
 
         Raises:
-            PermissionDenied: нет прав
+            PermissionDenied: insufficient permissions
 
         Example:
             count, details = rpc.TestCase_remove({'id': 101})
@@ -1196,23 +1196,23 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove', [query])
 
     def TestCase_remove_comment(self, case_id, comment_id=None):
-        """Удалить комментарий (или все комментарии) тест-кейса.
+        """Delete a comment (or all comments) from a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            comment_id (int, optional): PK комментария.
-                Если не указан — удаляются все комментарии кейса.
+            case_id (int): Test case PK
+            comment_id (int, optional): Comment PK.
+                If not specified — all comments for the case are deleted.
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
 
         Example:
-            rpc.TestCase_remove_comment(101, 55)   # удалить конкретный
-            rpc.TestCase_remove_comment(101)        # удалить все
+            rpc.TestCase_remove_comment(101, 55)   # delete a specific one
+            rpc.TestCase_remove_comment(101)        # delete all
         """
         params = [case_id]
         if comment_id is not None:
@@ -1220,18 +1220,18 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove_comment', params)
 
     def TestCase_remove_component(self, case_id, component_id):
-        """Отвязать компонент от тест-кейса.
+        """Unlink a component from a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            component_id (int): PK компонента
+            case_id (int): Test case PK
+            component_id (int): Component PK
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав
-            DoesNotExist: тест-кейс или компонент не найден
+            PermissionDenied: insufficient permissions
+            DoesNotExist: test case or component not found
 
         Example:
             rpc.TestCase_remove_component(101, 3)
@@ -1239,20 +1239,20 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove_component', [case_id, component_id])
 
     def TestCase_remove_notification_cc(self, case_id, cc_list):
-        """Удалить email-адреса из списка уведомлений тест-кейса.
+        """Remove email addresses from the test case notification list.
 
         Args:
-            case_id (int): PK тест-кейса
-            cc_list (list[str]): Список email-адресов для удаления
+            case_id (int): Test case PK
+            cc_list (list[str]): List of email addresses to remove
 
         Returns:
             None
 
         Raises:
-            TypeError: неверный тип аргументов
-            ValidationError: некорректный email
-            PermissionDenied: нет прав
-            TestCase.DoesNotExist: тест-кейс не найден
+            TypeError: wrong argument type
+            ValidationError: invalid email
+            PermissionDenied: insufficient permissions
+            TestCase.DoesNotExist: test case not found
 
         Example:
             rpc.TestCase_remove_notification_cc(101, ['old@example.com'])
@@ -1260,17 +1260,17 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove_notification_cc', [case_id, cc_list])
 
     def TestCase_remove_property(self, query):
-        """Удалить свойства тест-кейсов по фильтру.
+        """Delete test case properties by filter.
 
         Args:
-            query (dict): Условия фильтрации свойств,
-                например {'case': 101, 'name': 'jira_ticket'}
+            query (dict): Property filter conditions,
+                e.g. {'case': 101, 'name': 'jira_ticket'}
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав
+            PermissionDenied: insufficient permissions
 
         Example:
             rpc.TestCase_remove_property({'case': 101, 'name': 'jira_ticket'})
@@ -1278,18 +1278,18 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove_property', [query])
 
     def TestCase_remove_tag(self, case_id, tag):
-        """Удалить тег с тест-кейса.
+        """Remove a tag from a test case.
 
         Args:
-            case_id (int): PK тест-кейса
-            tag (str): Название тега
+            case_id (int): Test case PK
+            tag (str): Tag name
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав
-            DoesNotExist: тест-кейс или тег не найден
+            PermissionDenied: insufficient permissions
+            DoesNotExist: test case or tag not found
 
         Example:
             rpc.TestCase_remove_tag(101, 'regression')
@@ -1297,13 +1297,13 @@ class KiwiTCMSApi:
         return self.exec('TestCase.remove_tag', [case_id, tag])
 
     def TestCase_sortkeys(self, query=None):
-        """Получить ключи сортировки тест-кейсов в планах.
+        """Get sort keys for test cases in plans.
 
         Args:
-            query (dict, optional): Условия фильтрации
+            query (dict, optional): Filter conditions
 
         Returns:
-            dict: Словарь {case_id: sortkey}
+            dict: Dictionary {case_id: sortkey}
 
         Example:
             keys = rpc.TestCase_sortkeys({'plan': 10})
@@ -1311,43 +1311,43 @@ class KiwiTCMSApi:
         return self.exec('TestCase.sortkeys', [query or {}])
 
     def TestCase_update(self, case_id, values):
-        """Обновить поля тест-кейса.
+        """Update test case fields.
 
         Args:
-            case_id (int): PK тест-кейса
-            values (dict): Новые значения полей, например:
-                {'summary': 'Новое описание', 'is_automated': True}
+            case_id (int): Test case PK
+            values (dict): New field values, e.g.:
+                {'summary': 'New description', 'is_automated': True}
 
         Returns:
-            dict: Сериализованный обновлённый объект TestCase
+            dict: Serialized updated TestCase object
 
         Raises:
-            ValueError: некорректные данные
-            TestCase.DoesNotExist: тест-кейс не найден
-            PermissionDenied: нет прав
+            ValueError: invalid data
+            TestCase.DoesNotExist: test case not found
+            PermissionDenied: insufficient permissions
 
         Example:
-            rpc.TestCase_update(101, {'summary': 'Обновлённый заголовок', 'priority': 2})
+            rpc.TestCase_update(101, {'summary': 'Updated title', 'priority': 2})
         """
         return self.exec('TestCase.update', [case_id, values])
 
     # === TestCaseStatus ===
 
     def TestCaseStatus_create(self, values):
-        """Создать новый статус тест-кейса.
+        """Create a new test case status.
 
-        Добавлено в v15.2.
+        Added in v15.2.
 
         Args:
-            values (dict): Поля модели TestCaseStatus, например:
+            values (dict): TestCaseStatus model fields, e.g.:
                 {'name': 'DRAFT', 'is_confirmed': False}
 
         Returns:
-            dict: Сериализованный объект TestCaseStatus
+            dict: Serialized TestCaseStatus object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав testcases.add_testcasestatus
+            ValueError: invalid data
+            PermissionDenied: no testcases.add_testcasestatus permission
 
         Example:
             status = rpc.TestCaseStatus_create({'name': 'REVIEW', 'is_confirmed': False})
@@ -1355,13 +1355,13 @@ class KiwiTCMSApi:
         return self.exec('TestCaseStatus.create', [values])
 
     def TestCaseStatus_filter(self, query=None):
-        """Найти статусы тест-кейсов по фильтру.
+        """Find test case statuses by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов TestCaseStatus
+            list[dict]: List of TestCaseStatus objects
 
         Example:
             statuses = rpc.TestCaseStatus_filter({'is_confirmed': True})
@@ -1371,15 +1371,15 @@ class KiwiTCMSApi:
     # === TestExecution ===
 
     def TestExecution_add_attachment(self, execution_id, filename, b64content):
-        """Добавить вложение к результату выполнения теста.
+        """Add an attachment to a test execution result.
 
         Args:
-            execution_id (int): PK TestExecution
-            filename (str): Имя файла
-            b64content (str): Содержимое в Base64
+            execution_id (int): TestExecution PK
+            filename (str): File name
+            b64content (str): File content in Base64
 
         Returns:
-            dict: Объект вложения
+            dict: Attachment object
 
         Example:
             import base64
@@ -1390,24 +1390,24 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.add_attachment', [execution_id, filename, b64content])
 
     def TestExecution_add_comment(self, execution_id, comment, user_id=None, submit_date=None):
-        """Добавить комментарий к результату выполнения теста.
+        """Add a comment to a test execution result.
 
-        Суперпользователь может переопределить автора и дату.
+        A superuser can override the author and date.
 
         Args:
-            execution_id (int): PK TestExecution
-            comment (str): Текст комментария
-            user_id (int, optional): PK пользователя (только суперпользователь)
-            submit_date (str, optional): Дата ISO (только суперпользователь)
+            execution_id (int): TestExecution PK
+            comment (str): Comment text
+            user_id (int, optional): User PK (superuser only)
+            submit_date (str, optional): ISO date (superuser only)
 
         Returns:
-            dict: Сериализованный объект Comment
+            dict: Serialized Comment object
 
         Raises:
-            PermissionDenied: нет прав django_comments.add_comment
+            PermissionDenied: no django_comments.add_comment permission
 
         Example:
-            rpc.TestExecution_add_comment(200, 'Тест упал на шаге 3')
+            rpc.TestExecution_add_comment(200, 'Test failed at step 3')
         """
         params = [execution_id, comment]
         if user_id is not None:
@@ -1417,19 +1417,19 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.add_comment', params)
 
     def TestExecution_add_link(self, values, update_tracker=False):
-        """Привязать ссылку (баг) к результату выполнения.
+        """Link a URL (bug) to an execution result.
 
         Args:
-            values (dict): Поля LinkReference, например:
+            values (dict): LinkReference fields, e.g.:
                 {'execution': 200, 'url': 'https://jira.example.com/browse/BUG-1', 'is_defect': True}
-            update_tracker (bool): Если True — добавить обратную ссылку во внешний трекер
+            update_tracker (bool): If True — add a back-link in the external tracker
 
         Returns:
-            dict: Сериализованный объект LinkReference
+            dict: Serialized LinkReference object
 
         Raises:
-            RuntimeError: операция не удалась
-            ValueError: ошибка валидации
+            RuntimeError: operation failed
+            ValueError: validation error
 
         Example:
             link = rpc.TestExecution_add_link(
@@ -1440,20 +1440,20 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.add_link', [values, update_tracker])
 
     def TestExecution_add_property(self, execution_id, name, value):
-        """Добавить свойство к результату выполнения теста.
+        """Add a property to a test execution result.
 
-        Дубликаты игнорируются без ошибок.
+        Duplicates are silently ignored.
 
         Args:
-            execution_id (int): PK TestExecution
-            name (str): Название свойства
-            value (str): Значение свойства
+            execution_id (int): TestExecution PK
+            name (str): Property name
+            value (str): Property value
 
         Returns:
-            dict: Сериализованный объект TestExecutionProperty
+            dict: Serialized TestExecutionProperty object
 
         Raises:
-            PermissionDenied: нет прав testruns.add_testexecutionproperty
+            PermissionDenied: no testruns.add_testexecutionproperty permission
 
         Example:
             rpc.TestExecution_add_property(200, 'build_number', '20240115.1')
@@ -1461,18 +1461,18 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.add_property', [execution_id, name, value])
 
     def TestExecution_create(self, values):
-        """Создать новый результат выполнения теста.
+        """Create a new test execution result.
 
         Args:
-            values (dict): Поля TestExecution, например:
+            values (dict): TestExecution fields, e.g.:
                 {'run': 50, 'case': 101, 'status': 1}
 
         Returns:
-            dict: Сериализованный объект TestExecution
+            dict: Serialized TestExecution object
 
         Raises:
-            PermissionDenied: нет прав testruns.add_testexecution
-            ValueError: некорректные данные
+            PermissionDenied: no testruns.add_testexecution permission
+            ValueError: invalid data
 
         Example:
             te = rpc.TestExecution_create({'run': 50, 'case': 101})
@@ -1480,15 +1480,15 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.create', [values])
 
     def TestExecution_filter(self, query=None):
-        """Найти результаты выполнения тестов по фильтру.
+        """Find test execution results by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации, например:
-                {'run': 50} — все выполнения прогона
-                {'status__name': 'FAILED'} — только упавшие
+            query (dict, optional): Filter conditions, e.g.:
+                {'run': 50} — all executions in a run
+                {'status__name': 'FAILED'} — only failed ones
 
         Returns:
-            list[dict]: Список объектов TestExecution
+            list[dict]: List of TestExecution objects
 
         Example:
             executions = rpc.TestExecution_filter({'run': 50})
@@ -1497,16 +1497,16 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.filter', [query or {}])
 
     def TestExecution_get_comments(self, execution_id):
-        """Получить все комментарии результата выполнения.
+        """Get all comments for an execution result.
 
         Args:
-            execution_id (int): PK TestExecution
+            execution_id (int): TestExecution PK
 
         Returns:
-            list[dict]: Список объектов Comment
+            list[dict]: List of Comment objects
 
         Raises:
-            PermissionDenied: нет прав django_comments.view_comment
+            PermissionDenied: no django_comments.view_comment permission
 
         Example:
             comments = rpc.TestExecution_get_comments(200)
@@ -1514,14 +1514,14 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.get_comments', [execution_id])
 
     def TestExecution_get_links(self, query):
-        """Получить ссылки (баги), привязанные к выполнениям.
+        """Get links (bugs) attached to executions.
 
         Args:
-            query (dict): Условия фильтрации, например:
-                {'execution': 200} или {'is_defect': True}
+            query (dict): Filter conditions, e.g.:
+                {'execution': 200} or {'is_defect': True}
 
         Returns:
-            list[dict]: Список объектов LinkReference
+            list[dict]: List of LinkReference objects
 
         Example:
             links = rpc.TestExecution_get_links({'execution': 200})
@@ -1529,16 +1529,16 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.get_links', [query])
 
     def TestExecution_history(self, execution_id):
-        """Получить историю изменений результата выполнения.
+        """Get the change history of an execution result.
 
         Args:
-            execution_id (int): PK TestExecution
+            execution_id (int): TestExecution PK
 
         Returns:
-            list[dict]: Список объектов KiwiHistoricalRecords
+            list[dict]: List of KiwiHistoricalRecords objects
 
         Raises:
-            PermissionDenied: нет прав testruns.view_testexecution
+            PermissionDenied: no testruns.view_testexecution permission
 
         Example:
             history = rpc.TestExecution_history(200)
@@ -1546,16 +1546,16 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.history', [execution_id])
 
     def TestExecution_list_attachments(self, execution_id):
-        """Получить список вложений результата выполнения.
+        """Get the list of attachments for an execution result.
 
         Args:
-            execution_id (int): PK TestExecution
+            execution_id (int): TestExecution PK
 
         Returns:
-            list: Метаданные вложений с URL для скачивания
+            list: Attachment metadata with download URLs
 
         Raises:
-            TestExecution.DoesNotExist: выполнение не найдено
+            TestExecution.DoesNotExist: execution not found
 
         Example:
             attachments = rpc.TestExecution_list_attachments(200)
@@ -1563,14 +1563,14 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.list_attachments', [execution_id])
 
     def TestExecution_properties(self, query=None):
-        """Получить свойства результатов выполнения по фильтру.
+        """Get execution result properties by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации,
-                например {'execution': 200} или {'name': 'build_number'}
+            query (dict, optional): Filter conditions,
+                e.g. {'execution': 200} or {'name': 'build_number'}
 
         Returns:
-            list[dict]: Список объектов TestExecutionProperty
+            list[dict]: List of TestExecutionProperty objects
 
         Example:
             props = rpc.TestExecution_properties({'execution': 200})
@@ -1578,16 +1578,16 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.properties', [query or {}])
 
     def TestExecution_remove(self, query):
-        """Удалить результаты выполнения тестов по фильтру.
+        """Delete test execution results by filter.
 
         Args:
-            query (dict): Условия фильтрации. Осторожно: удаляет все совпадения!
+            query (dict): Filter conditions. Caution: deletes all matches!
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testruns.delete_testexecution
+            PermissionDenied: no testruns.delete_testexecution permission
 
         Example:
             rpc.TestExecution_remove({'id': 200})
@@ -1595,22 +1595,22 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.remove', [query])
 
     def TestExecution_remove_comment(self, execution_id, comment_id=None):
-        """Удалить комментарий (или все) результата выполнения.
+        """Delete comment(s) from an execution result.
 
         Args:
-            execution_id (int): PK TestExecution
-            comment_id (int, optional): PK комментария.
-                Если не указан — удаляются все комментарии.
+            execution_id (int): TestExecution PK
+            comment_id (int, optional): Comment PK.
+                If not specified — all comments are deleted.
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав django_comments.delete_comment
+            PermissionDenied: no django_comments.delete_comment permission
 
         Example:
-            rpc.TestExecution_remove_comment(200, 77)  # конкретный
-            rpc.TestExecution_remove_comment(200)       # все
+            rpc.TestExecution_remove_comment(200, 77)  # specific
+            rpc.TestExecution_remove_comment(200)       # all
         """
         params = [execution_id]
         if comment_id is not None:
@@ -1618,11 +1618,11 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.remove_comment', params)
 
     def TestExecution_remove_link(self, query):
-        """Удалить ссылки (баги) у результатов выполнения по фильтру.
+        """Remove links (bugs) from execution results by filter.
 
         Args:
-            query (dict): Условия фильтрации LinkReference,
-                например {'execution': 200, 'url__icontains': 'github'}
+            query (dict): LinkReference filter conditions,
+                e.g. {'execution': 200, 'url__icontains': 'github'}
 
         Returns:
             None
@@ -1633,23 +1633,23 @@ class KiwiTCMSApi:
         return self.exec('TestExecution.remove_link', [query])
 
     def TestExecution_update(self, execution_id, values):
-        """Обновить поля результата выполнения теста.
+        """Update test execution result fields.
 
         Args:
-            execution_id (int): PK TestExecution
-            values (dict): Новые значения, например:
-                {'status': 4} — изменить статус (ID статуса)
+            execution_id (int): TestExecution PK
+            values (dict): New values, e.g.:
+                {'status': 4} — change status (status ID)
                 {'tested_by': 2, 'close_date': '2024-01-15T12:00:00'}
 
         Returns:
-            dict: Сериализованный обновлённый объект TestExecution
+            dict: Serialized updated TestExecution object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав testruns.change_testexecution
+            ValueError: invalid data
+            PermissionDenied: no testruns.change_testexecution permission
 
         Example:
-            # Установить статус PASSED (ID зависит от конфигурации)
+            # Set status PASSED (ID depends on configuration)
             passed_status = rpc.TestExecutionStatus_filter({'name': 'PASSED'})[0]
             rpc.TestExecution_update(200, {'status': passed_status['id']})
         """
@@ -1658,20 +1658,20 @@ class KiwiTCMSApi:
     # === TestExecutionStatus ===
 
     def TestExecutionStatus_create(self, values):
-        """Создать новый статус выполнения теста.
+        """Create a new test execution status.
 
-        Добавлено в v15.2.
+        Added in v15.2.
 
         Args:
-            values (dict): Поля модели TestExecutionStatus, например:
+            values (dict): TestExecutionStatus model fields, e.g.:
                 {'name': 'SKIPPED', 'weight': 30, 'icon': 'fas fa-forward', 'color': '#aaaaaa'}
 
         Returns:
-            dict: Сериализованный объект TestExecutionStatus
+            dict: Serialized TestExecutionStatus object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав testruns.add_testexecutionstatus
+            ValueError: invalid data
+            PermissionDenied: no testruns.add_testexecutionstatus permission
 
         Example:
             status = rpc.TestExecutionStatus_create({
@@ -1684,13 +1684,13 @@ class KiwiTCMSApi:
         return self.exec('TestExecutionStatus.create', [values])
 
     def TestExecutionStatus_filter(self, query=None):
-        """Найти статусы выполнения тестов по фильтру.
+        """Find test execution statuses by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
+            query (dict, optional): Filter conditions.
 
         Returns:
-            list[dict]: Список объектов TestExecutionStatus
+            list[dict]: List of TestExecutionStatus objects
 
         Example:
             statuses = rpc.TestExecutionStatus_filter()
@@ -1701,12 +1701,12 @@ class KiwiTCMSApi:
     # === TestPlan ===
 
     def TestPlan_add_attachment(self, plan_id, filename, b64content):
-        """Добавить вложение к плану тестирования.
+        """Add an attachment to a test plan.
 
         Args:
-            plan_id (int): PK плана
-            filename (str): Имя файла
-            b64content (str): Содержимое в Base64
+            plan_id (int): Plan PK
+            filename (str): File name
+            b64content (str): Content in Base64
 
         Returns:
             None
@@ -1720,19 +1720,19 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.add_attachment', [plan_id, filename, b64content])
 
     def TestPlan_add_case(self, plan_id, case_id):
-        """Добавить тест-кейс в план тестирования.
+        """Add a test case to a test plan.
 
         Args:
-            plan_id (int): PK плана
-            case_id (int): PK тест-кейса
+            plan_id (int): Plan PK
+            case_id (int): Test case PK
 
         Returns:
-            dict: Сериализованный объект TestCase с полем sortkey
+            dict: Serialized TestCase object with sortkey field
 
         Raises:
-            TestPlan.DoesNotExist: план не найден
-            TestCase.DoesNotExist: тест-кейс не найден
-            PermissionDenied: нет прав testcases.add_testcaseplan
+            TestPlan.DoesNotExist: plan not found
+            TestCase.DoesNotExist: test case not found
+            PermissionDenied: no testcases.add_testcaseplan permission
 
         Example:
             rpc.TestPlan_add_case(10, 101)
@@ -1740,19 +1740,19 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.add_case', [plan_id, case_id])
 
     def TestPlan_add_tag(self, plan_id, tag_name):
-        """Добавить тег к плану тестирования.
+        """Add a tag to a test plan.
 
         Args:
-            plan_id (int): PK плана
-            tag_name (str): Название тега
+            plan_id (int): Plan PK
+            tag_name (str): Tag name
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testplans.add_testplantag
-            TestPlan.DoesNotExist: план не найден
-            Tag.DoesNotExist: тег не найден
+            PermissionDenied: no testplans.add_testplantag permission
+            TestPlan.DoesNotExist: plan not found
+            Tag.DoesNotExist: tag not found
 
         Example:
             rpc.TestPlan_add_tag(10, 'sprint-42')
@@ -1760,45 +1760,45 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.add_tag', [plan_id, tag_name])
 
     def TestPlan_create(self, values):
-        """Создать новый план тестирования.
+        """Create a new test plan.
 
         Args:
-            values (dict): Поля плана. Обязательные поля:
-                - product (int): PK продукта
-                - product_version (int): PK версии продукта
-                - name (str): Название плана
-                - type (int): PK типа плана
-                Необязательные: parent (int), text (str), is_active (bool)
+            values (dict): Plan fields. Required fields:
+                - product (int): Product PK
+                - product_version (int): Product version PK
+                - name (str): Plan name
+                - type (int): Plan type PK
+                Optional: parent (int), text (str), is_active (bool)
 
         Returns:
-            dict: Сериализованный объект TestPlan
+            dict: Serialized TestPlan object
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав testplans.add_testplan
+            ValueError: invalid data
+            PermissionDenied: no testplans.add_testplan permission
 
         Example:
             plan = rpc.TestPlan_create({
                 'product': 1,
                 'product_version': 5,
-                'name': 'Релизный план v2.0',
+                'name': 'Release Plan v2.0',
                 'type': 1,
-                'text': '## Цель\\nПроверить основной функционал...'
+                'text': '## Goal\\nVerify main functionality...'
             })
         """
         return self.exec('TestPlan.create', [values])
 
     def TestPlan_filter(self, query=None):
-        """Найти планы тестирования по фильтру.
+        """Find test plans by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации, например:
-                {'product': 1} — планы продукта
-                {'is_active': True} — активные планы
-                {'name__icontains': 'release'} — поиск по названию
+            query (dict, optional): Filter conditions, e.g.:
+                {'product': 1} — product plans
+                {'is_active': True} — active plans
+                {'name__icontains': 'release'} — search by name
 
         Returns:
-            list[dict]: Список объектов TestPlan
+            list[dict]: List of TestPlan objects
 
         Example:
             plans = rpc.TestPlan_filter({'product': 1, 'is_active': True})
@@ -1806,16 +1806,16 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.filter', [query or {}])
 
     def TestPlan_list_attachments(self, plan_id):
-        """Получить список вложений плана тестирования.
+        """Get list of test plan attachments.
 
         Args:
-            plan_id (int): PK плана
+            plan_id (int): Plan PK
 
         Returns:
-            list: Метаданные вложений с URL для скачивания
+            list: Attachment metadata with download URLs
 
         Raises:
-            TestPlan.DoesNotExist: план не найден
+            TestPlan.DoesNotExist: plan not found
 
         Example:
             attachments = rpc.TestPlan_list_attachments(10)
@@ -1823,17 +1823,17 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.list_attachments', [plan_id])
 
     def TestPlan_remove_case(self, plan_id, case_id):
-        """Удалить тест-кейс из плана тестирования.
+        """Remove a test case from a test plan.
 
         Args:
-            plan_id (int): PK плана
-            case_id (int): PK тест-кейса
+            plan_id (int): Plan PK
+            case_id (int): Test case PK
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testcases.delete_testcaseplan
+            PermissionDenied: no testcases.delete_testcaseplan permission
 
         Example:
             rpc.TestPlan_remove_case(10, 101)
@@ -1841,18 +1841,18 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.remove_case', [plan_id, case_id])
 
     def TestPlan_remove_tag(self, plan_id, tag_name):
-        """Удалить тег из плана тестирования.
+        """Remove a tag from a test plan.
 
         Args:
-            plan_id (int): PK плана
-            tag_name (str): Название тега
+            plan_id (int): Plan PK
+            tag_name (str): Tag name
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testplans.delete_testplantag
-            DoesNotExist: план или тег не найден
+            PermissionDenied: no testplans.delete_testplantag permission
+            DoesNotExist: plan or tag not found
 
         Example:
             rpc.TestPlan_remove_tag(10, 'sprint-42')
@@ -1860,16 +1860,16 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.remove_tag', [plan_id, tag_name])
 
     def TestPlan_tree(self, plan_id):
-        """Получить дерево предков плана тестирования (обход в глубину).
+        """Get test plan ancestor tree (depth-first traversal).
 
         Args:
-            plan_id (int): PK плана
+            plan_id (int): Plan PK
 
         Returns:
-            list: Список объектов TestPlan от корня к текущему плану
+            list: List of TestPlan objects from root to current plan
 
         Raises:
-            TestPlan.DoesNotExist: план не найден
+            TestPlan.DoesNotExist: plan not found
 
         Example:
             tree = rpc.TestPlan_tree(10)
@@ -1879,20 +1879,20 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.tree', [plan_id])
 
     def TestPlan_update(self, plan_id, values):
-        """Обновить поля плана тестирования.
+        """Update test plan fields.
 
         Args:
-            plan_id (int): PK плана
-            values (dict): Новые значения полей, например:
-                {'name': 'Новое название', 'is_active': False}
+            plan_id (int): Plan PK
+            values (dict): New field values, e.g.:
+                {'name': 'New name', 'is_active': False}
 
         Returns:
-            dict: Сериализованный обновлённый объект TestPlan
+            dict: Serialized updated TestPlan object
 
         Raises:
-            TestPlan.DoesNotExist: план не найден
-            PermissionDenied: нет прав testplans.change_testplan
-            ValueError: некорректные данные
+            TestPlan.DoesNotExist: plan not found
+            PermissionDenied: no testplans.change_testplan permission
+            ValueError: invalid data
 
         Example:
             rpc.TestPlan_update(10, {'name': 'Sprint 43 Plan', 'is_active': True})
@@ -1900,18 +1900,18 @@ class KiwiTCMSApi:
         return self.exec('TestPlan.update', [plan_id, values])
 
     def TestPlan_update_case_order(self, plan_id, case_id, sortkey):
-        """Обновить порядок тест-кейса в плане.
+        """Update test case order in a plan.
 
         Args:
-            plan_id (int): PK плана
-            case_id (int): PK тест-кейса
-            sortkey (int): Ключ сортировки (рекомендуется кратный 10, например: 10, 20, 30)
+            plan_id (int): Plan PK
+            case_id (int): Test case PK
+            sortkey (int): Sort key (recommended multiples of 10, e.g.: 10, 20, 30)
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав testcases.delete_testcaseplan
+            PermissionDenied: no testcases.delete_testcaseplan permission
 
         Example:
             rpc.TestPlan_update_case_order(10, 101, 10)
@@ -1923,12 +1923,12 @@ class KiwiTCMSApi:
     # === TestRun ===
 
     def TestRun_add_attachment(self, run_id, filename, b64content):
-        """Добавить вложение к прогону тестирования.
+        """Add an attachment to a test run.
 
         Args:
-            run_id (int): PK прогона
-            filename (str): Имя файла
-            b64content (str): Содержимое в Base64
+            run_id (int): Run PK
+            filename (str): File name
+            b64content (str): Content in Base64
 
         Returns:
             None
@@ -1942,21 +1942,21 @@ class KiwiTCMSApi:
         return self.exec('TestRun.add_attachment', [run_id, filename, b64content])
 
     def TestRun_add_case(self, run_id, case_id):
-        """Добавить тест-кейс в прогон тестирования.
+        """Add a test case to a test run.
 
-        Тест-кейс должен иметь статус CONFIRMED.
+        The test case must have CONFIRMED status.
 
         Args:
-            run_id (int): PK прогона
-            case_id (int): PK тест-кейса
+            run_id (int): Run PK
+            case_id (int): Test case PK
 
         Returns:
-            list[dict]: Список созданных объектов TestExecution
+            list[dict]: List of created TestExecution objects
 
         Raises:
-            DoesNotExist: прогон или кейс не найден
-            PermissionDenied: нет прав
-            RuntimeError: статус кейса не CONFIRMED
+            DoesNotExist: run or case not found
+            PermissionDenied: no permission
+            RuntimeError: case status is not CONFIRMED
 
         Example:
             executions = rpc.TestRun_add_case(50, 101)
@@ -1964,19 +1964,19 @@ class KiwiTCMSApi:
         return self.exec('TestRun.add_case', [run_id, case_id])
 
     def TestRun_add_cc(self, run_id, username):
-        """Добавить пользователя в CC прогона тестирования.
+        """Add a user to test run CC list.
 
         Args:
-            run_id (int): PK прогона
-            username (str): PK, email или имя пользователя
+            run_id (int): Run PK
+            username (str): User PK, email or username
 
         Returns:
             None
 
         Raises:
-            DoesNotExist: прогон или пользователь не найден
-            PermissionDenied: нет прав
-            ValueError: некорректный идентификатор пользователя
+            DoesNotExist: run or user not found
+            PermissionDenied: no permission
+            ValueError: invalid user identifier
 
         Example:
             rpc.TestRun_add_cc(50, 'qa_engineer')
@@ -1984,20 +1984,20 @@ class KiwiTCMSApi:
         return self.exec('TestRun.add_cc', [run_id, username])
 
     def TestRun_add_property(self, run_id, name, value):
-        """Добавить свойство к прогону тестирования.
+        """Add a property to a test run.
 
-        Дубликаты игнорируются без ошибок.
+        Duplicates are silently ignored.
 
         Args:
-            run_id (int): PK прогона
-            name (str): Название свойства
-            value (str): Значение свойства
+            run_id (int): Run PK
+            name (str): Property name
+            value (str): Property value
 
         Returns:
-            dict: Сериализованный объект Property
+            dict: Serialized Property object
 
         Raises:
-            PermissionDenied: нет прав testruns.add_property
+            PermissionDenied: no testruns.add_property permission
 
         Example:
             rpc.TestRun_add_property(50, 'environment', 'staging')
@@ -2006,18 +2006,18 @@ class KiwiTCMSApi:
         return self.exec('TestRun.add_property', [run_id, name, value])
 
     def TestRun_add_tag(self, run_id, tag_name):
-        """Добавить тег к прогону тестирования.
+        """Add a tag to a test run.
 
         Args:
-            run_id (int): PK прогона
-            tag_name (str): Название тега
+            run_id (int): Run PK
+            tag_name (str): Tag name
 
         Returns:
-            list[dict]: Список объектов Tag
+            list[dict]: List of Tag objects
 
         Raises:
-            PermissionDenied: нет прав
-            DoesNotExist: прогон или тег не найден
+            PermissionDenied: no permission
+            DoesNotExist: run or tag not found
 
         Example:
             rpc.TestRun_add_tag(50, 'nightly')
@@ -2025,14 +2025,14 @@ class KiwiTCMSApi:
         return self.exec('TestRun.add_tag', [run_id, tag_name])
 
     def TestRun_annotate_executions_with_properties(self, run_id, property_names):
-        """Аннотировать результаты выполнения свойствами прогона.
+        """Annotate execution results with run properties.
 
         Args:
-            run_id (int): PK прогона
-            property_names (list[str]): Список имён свойств для аннотации
+            run_id (int): Run PK
+            property_names (list[str]): List of property names to annotate with
 
         Returns:
-            list[dict]: Результаты выполнения с добавленными свойствами
+            list[dict]: Execution results with added properties
 
         Example:
             results = rpc.TestRun_annotate_executions_with_properties(50, ['environment', 'build'])
@@ -2040,43 +2040,43 @@ class KiwiTCMSApi:
         return self.exec('TestRun.annotate_executions_with_properties', [run_id, property_names])
 
     def TestRun_create(self, values):
-        """Создать новый прогон тестирования.
+        """Create a new test run.
 
         Args:
-            values (dict): Поля прогона. Обязательные поля:
-                - build (int): PK сборки
-                - manager (str/int): PK, email или имя менеджера
-                - plan (int): PK плана тестирования
-                - summary (str): Название прогона
-                Необязательные: start_date, stop_date, notes, default_tester, etc.
+            values (dict): Run fields. Required fields:
+                - build (int): Build PK
+                - manager (str/int): Manager PK, email or username
+                - plan (int): Test plan PK
+                - summary (str): Run summary/name
+                Optional: start_date, stop_date, notes, default_tester, etc.
 
         Returns:
-            dict: Сериализованный объект TestRun
+            dict: Serialized TestRun object
 
         Raises:
-            PermissionDenied: нет прав testruns.add_testrun
+            PermissionDenied: no testruns.add_testrun permission
 
         Example:
             run = rpc.TestRun_create({
                 'plan': 10,
                 'build': 3,
                 'manager': 'admin',
-                'summary': 'Регрессионный прогон v2.0'
+                'summary': 'Regression Run v2.0'
             })
         """
         return self.exec('TestRun.create', [values])
 
     def TestRun_filter(self, query=None):
-        """Найти прогоны тестирования по фильтру.
+        """Find test runs by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации, например:
-                {'plan': 10} — прогоны плана
-                {'manager__username': 'admin'} — прогоны менеджера
-                {'summary__icontains': 'regression'} — поиск по названию
+            query (dict, optional): Filter conditions, e.g.:
+                {'plan': 10} — runs for a plan
+                {'manager__username': 'admin'} — runs for a manager
+                {'summary__icontains': 'regression'} — search by name
 
         Returns:
-            list[dict]: Список объектов TestRun
+            list[dict]: List of TestRun objects
 
         Example:
             runs = rpc.TestRun_filter({'plan': 10})
@@ -2085,13 +2085,13 @@ class KiwiTCMSApi:
         return self.exec('TestRun.filter', [query or {}])
 
     def TestRun_get_cases(self, run_id):
-        """Получить тест-кейсы прогона с их статусом выполнения.
+        """Get test cases for a run with their execution status.
 
         Args:
-            run_id (int): PK прогона
+            run_id (int): Run PK
 
         Returns:
-            list[dict]: Список объектов TestCase с полями execution_id и status
+            list[dict]: List of TestCase objects with execution_id and status fields
 
         Example:
             cases = rpc.TestRun_get_cases(50)
@@ -2101,16 +2101,16 @@ class KiwiTCMSApi:
         return self.exec('TestRun.get_cases', [run_id])
 
     def TestRun_get_cc(self, run_id):
-        """Получить список CC прогона тестирования.
+        """Get CC list for a test run.
 
         Args:
-            run_id (int): PK прогона
+            run_id (int): Run PK
 
         Returns:
-            list[str]: Список email-адресов
+            list[str]: List of email addresses
 
         Raises:
-            TestRun.DoesNotExist: прогон не найден
+            TestRun.DoesNotExist: run not found
 
         Example:
             cc = rpc.TestRun_get_cc(50)
@@ -2118,16 +2118,16 @@ class KiwiTCMSApi:
         return self.exec('TestRun.get_cc', [run_id])
 
     def TestRun_list_attachments(self, run_id):
-        """Получить список вложений прогона тестирования.
+        """Get list of test run attachments.
 
         Args:
-            run_id (int): PK прогона
+            run_id (int): Run PK
 
         Returns:
-            list: Метаданные вложений с URL для скачивания
+            list: Attachment metadata with download URLs
 
         Raises:
-            TestRun.DoesNotExist: прогон не найден
+            TestRun.DoesNotExist: run not found
 
         Example:
             attachments = rpc.TestRun_list_attachments(50)
@@ -2135,17 +2135,17 @@ class KiwiTCMSApi:
         return self.exec('TestRun.list_attachments', [run_id])
 
     def TestRun_properties(self, query=None):
-        """Получить свойства прогонов тестирования.
+        """Get test run properties.
 
         Args:
-            query (dict, optional): Условия фильтрации,
-                например {'run': 50} или {'name': 'environment'}
+            query (dict, optional): Filter conditions,
+                e.g. {'run': 50} or {'name': 'environment'}
 
         Returns:
-            list[dict]: Список объектов Property
+            list[dict]: List of Property objects
 
         Raises:
-            PermissionDenied: нет прав testruns.view_property
+            PermissionDenied: no testruns.view_property permission
 
         Example:
             props = rpc.TestRun_properties({'run': 50})
@@ -2153,16 +2153,16 @@ class KiwiTCMSApi:
         return self.exec('TestRun.properties', [query or {}])
 
     def TestRun_remove(self, query):
-        """Удалить прогоны тестирования по фильтру.
+        """Delete test runs by filter.
 
         Args:
-            query (dict): Условия фильтрации. Осторожно: удаляет все совпадения!
+            query (dict): Filter conditions. Caution: deletes all matches!
 
         Returns:
-            tuple: (количество удалённых, словарь разбивки по типам)
+            tuple: (count of deleted, breakdown dictionary by type)
 
         Raises:
-            PermissionDenied: нет прав testruns.delete_testrun
+            PermissionDenied: no testruns.delete_testrun permission
 
         Example:
             rpc.TestRun_remove({'id': 50})
@@ -2170,14 +2170,14 @@ class KiwiTCMSApi:
         return self.exec('TestRun.remove', [query])
 
     def TestRun_remove_case(self, run_id, case_id):
-        """Удалить тест-кейс из прогона (устаревший метод).
+        """Remove a test case from a run (deprecated method).
 
         .. deprecated::
-            Используйте :meth:`TestExecution_remove` вместо этого метода.
+            Use :meth:`TestExecution_remove` instead of this method.
 
         Args:
-            run_id (int): PK прогона
-            case_id (int): PK тест-кейса
+            run_id (int): Run PK
+            case_id (int): Test case PK
 
         Returns:
             None
@@ -2188,19 +2188,19 @@ class KiwiTCMSApi:
         return self.exec('TestRun.remove_case', [run_id, case_id])
 
     def TestRun_remove_cc(self, run_id, username):
-        """Удалить пользователя из CC прогона тестирования.
+        """Remove a user from test run CC list.
 
         Args:
-            run_id (int): PK прогона
-            username (str): PK, email или имя пользователя
+            run_id (int): Run PK
+            username (str): User PK, email or username
 
         Returns:
             None
 
         Raises:
-            DoesNotExist: прогон или пользователь не найден
-            PermissionDenied: нет прав
-            ValueError: некорректный идентификатор пользователя
+            DoesNotExist: run or user not found
+            PermissionDenied: no permission
+            ValueError: invalid user identifier
 
         Example:
             rpc.TestRun_remove_cc(50, 'qa_engineer')
@@ -2208,17 +2208,17 @@ class KiwiTCMSApi:
         return self.exec('TestRun.remove_cc', [run_id, username])
 
     def TestRun_remove_tag(self, run_id, tag_name):
-        """Удалить тег из прогона тестирования.
+        """Remove a tag from a test run.
 
         Args:
-            run_id (int): PK прогона
-            tag_name (str): Название тега
+            run_id (int): Run PK
+            tag_name (str): Tag name
 
         Returns:
-            list[dict]: Список оставшихся объектов Tag
+            list[dict]: List of remaining Tag objects
 
         Raises:
-            PermissionDenied: нет прав testruns.delete_testruntag
+            PermissionDenied: no testruns.delete_testruntag permission
 
         Example:
             rpc.TestRun_remove_tag(50, 'nightly')
@@ -2226,19 +2226,19 @@ class KiwiTCMSApi:
         return self.exec('TestRun.remove_tag', [run_id, tag_name])
 
     def TestRun_update(self, run_id, values):
-        """Обновить поля прогона тестирования.
+        """Update test run fields.
 
         Args:
-            run_id (int): PK прогона
-            values (dict): Новые значения полей, например:
-                {'summary': 'Обновлённый прогон', 'stop_date': '2024-01-20T18:00:00'}
+            run_id (int): Run PK
+            values (dict): New field values, e.g.:
+                {'summary': 'Updated run', 'stop_date': '2024-01-20T18:00:00'}
 
         Returns:
-            dict: Сериализованный обновлённый объект TestRun
+            dict: Serialized updated TestRun object
 
         Raises:
-            PermissionDenied: нет прав testruns.change_testrun
-            ValueError: некорректные данные
+            PermissionDenied: no testruns.change_testrun permission
+            ValueError: invalid data
 
         Example:
             rpc.TestRun_update(50, {'summary': 'Sprint 43 regression', 'default_tester': 'qa_user'})
@@ -2248,17 +2248,17 @@ class KiwiTCMSApi:
     # === User ===
 
     def User_add_attachment(self, filename, b64content):
-        """Прикрепить файл к текущему пользователю.
+        """Attach a file to the current user.
 
-        Используется для SimpleMDE и последующей обработки (TestPlan, TestCase).
-        Файл доступен только по прямой ссылке — в UI не отображается.
+        Used for SimpleMDE and subsequent processing (TestPlan, TestCase).
+        File is only accessible via direct URL — not displayed in UI.
 
         Args:
-            filename (str): Имя файла, например 'logs.txt'
-            b64content (str): Содержимое в Base64
+            filename (str): File name, e.g. 'logs.txt'
+            b64content (str): Content in Base64
 
         Returns:
-            dict: Информация о вложении с URL
+            dict: Attachment info with URL
 
         Example:
             import base64
@@ -2268,19 +2268,19 @@ class KiwiTCMSApi:
         return self.exec('User.add_attachment', [filename, b64content])
 
     def User_deactivate(self, query):
-        """Деактивировать пользователей по фильтру (запретить вход).
+        """Deactivate users by filter (disable login).
 
         Args:
-            query (dict): Условия фильтрации, например:
+            query (dict): Filter conditions, e.g.:
                 {'username': 'old_user'}
                 {'email__icontains': '@contractor.com'}
                 {'id__in': [5, 6, 7]}
 
         Returns:
-            list[dict]: Список деактивированных пользователей
+            list[dict]: List of deactivated users
 
         Raises:
-            PermissionDenied: нет прав auth.change_user или несовпадение паролей
+            PermissionDenied: no auth.change_user permission or password mismatch
 
         Example:
             rpc.User_deactivate({'username': 'dismissed_employee'})
@@ -2288,39 +2288,39 @@ class KiwiTCMSApi:
         return self.exec('User.deactivate', [query])
 
     def User_filter(self, query=None):
-        """Найти пользователей по фильтру.
+        """Find users by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации.
-                Если не указан или пустой — возвращает текущего пользователя.
+            query (dict, optional): Filter conditions.
+                If not specified or empty — returns current user.
 
         Returns:
-            list[dict]: Список пользователей (без поля password)
+            list[dict]: List of users (without password field)
 
         Raises:
-            PermissionDenied: нет прав auth.view_user
+            PermissionDenied: no auth.view_user permission
 
         Example:
-            current = rpc.User_filter()                            # текущий пользователь
+            current = rpc.User_filter()                            # current user
             admins = rpc.User_filter({'is_superuser': True})
             user = rpc.User_filter({'username': 'qa_engineer'})
         """
         return self.exec('User.filter', [query or {}])
 
     def User_join_group(self, username, groupname):
-        """Добавить пользователя в группу.
+        """Add a user to a group.
 
-        Группа должна существовать заранее.
+        Group must exist beforehand.
 
         Args:
-            username (str): Имя пользователя
-            groupname (str): Название группы
+            username (str): Username
+            groupname (str): Group name
 
         Returns:
             None
 
         Raises:
-            PermissionDenied: нет прав auth.change_user
+            PermissionDenied: no auth.change_user permission
 
         Example:
             rpc.User_join_group('new_tester', 'Testers')
@@ -2328,38 +2328,38 @@ class KiwiTCMSApi:
         return self.exec('User.join_group', [username, groupname])
 
     def User_update(self, user_id, values):
-        """Обновить данные пользователя.
+        """Update user data.
 
-        Нельзя изменить пароль другого пользователя через RPC.
+        Cannot change another user's password via RPC.
 
         Args:
-            user_id (int): PK пользователя. None — текущий пользователь.
-            values (dict): Новые значения полей, например:
-                {'email': 'new@example.com', 'first_name': 'Ivan'}
-                {'password': 'new_password'} — только для себя
+            user_id (int): User PK. None — current user.
+            values (dict): New field values, e.g.:
+                {'email': 'new@example.com', 'first_name': 'John'}
+                {'password': 'new_password'} — only for yourself
 
         Returns:
-            dict: Обновлённый объект пользователя
+            dict: Updated user object
 
         Raises:
-            PermissionDenied: нет прав auth.change_user
+            PermissionDenied: no auth.change_user permission
 
         Example:
-            rpc.User_update(None, {'email': 'my_new@example.com'})   # обновить себя
-            rpc.User_update(5, {'is_active': True})                   # обновить другого
+            rpc.User_update(None, {'email': 'my_new@example.com'})   # update self
+            rpc.User_update(5, {'is_active': True})                   # update another
         """
         return self.exec('User.update', [user_id, values])
 
     # === Utils ===
 
     def Utils_tracker_from_url(self, url):
-        """Найти объект трекера багов по URL дефекта.
+        """Find bug tracker object by defect URL.
 
         Args:
-            url (str): URL существующего дефекта во внешнем трекере
+            url (str): URL of existing defect in external tracker
 
         Returns:
-            IssueTrackerType: объект трекера, чей base_url содержится в url
+            IssueTrackerType: tracker object whose base_url is contained in url
 
         Example:
             tracker = rpc.Utils_tracker_from_url('https://github.com/org/repo/issues/42')
@@ -2369,19 +2369,19 @@ class KiwiTCMSApi:
     # === Version ===
 
     def Version_create(self, values):
-        """Создать новую версию продукта.
+        """Create a new product version.
 
         Args:
-            values (dict): Поля модели Version, например:
+            values (dict): Version model fields, e.g.:
                 {'value': 'devel', 'product': 272}
 
         Returns:
-            dict: Сериализованный объект Version, например:
+            dict: Serialized Version object, e.g.:
                 {'id': '1106', 'value': 'devel', 'product': 272}
 
         Raises:
-            ValueError: некорректные данные
-            PermissionDenied: нет прав management.add_version
+            ValueError: invalid data
+            PermissionDenied: no management.add_version permission
 
         Example:
             ver = rpc.Version_create({'value': '2.0.0', 'product': 1})
@@ -2390,15 +2390,15 @@ class KiwiTCMSApi:
         return self.exec('Version.create', [values])
 
     def Version_filter(self, query=None):
-        """Найти версии продуктов по фильтру.
+        """Find product versions by filter.
 
         Args:
-            query (dict, optional): Условия фильтрации, например:
-                {'product': 1} — версии продукта
-                {'value': 'devel'} — версии с именем 'devel'
+            query (dict, optional): Filter conditions, e.g.:
+                {'product': 1} — product versions
+                {'value': 'devel'} — versions with name 'devel'
 
         Returns:
-            list[dict]: Список объектов Version
+            list[dict]: List of Version objects
 
         Example:
             versions = rpc.Version_filter({'product': 1})
@@ -2406,8 +2406,8 @@ class KiwiTCMSApi:
         return self.exec('Version.filter', [query or {}])
 
     # =========================================================================
-    # ПОЛНЫЙ СПИСОК МЕТОДОВ ПО ОФИЦИАЛЬНОЙ ДОКУМЕНТАЦИИ
-    # Источник: https://kiwitcms.readthedocs.io/en/latest/modules/tcms.rpc.api.html
+    # COMPLETE LIST OF METHODS FROM OFFICIAL DOCUMENTATION
+    # Source: https://kiwitcms.readthedocs.io/en/latest/modules/tcms.rpc.api.html
     # =========================================================================
     KNOWN_METHODS = [
         # === Attachment ===
@@ -2450,7 +2450,7 @@ class KiwiTCMSApi:
         'Environment.properties',
         'Environment.remove_property',
 
-        # === Group (добавлено в v15.3) ===
+        # === Group (added in v15.3) ===
         'Group.filter',
         'Group.permissions',
         'Group.users',
@@ -2465,7 +2465,7 @@ class KiwiTCMSApi:
         'PlanType.create',
         'PlanType.filter',
 
-        # === Priority (добавлено в v15.2) ===
+        # === Priority (added in v15.2) ===
         'Priority.create',
         'Priority.filter',
 
@@ -2473,7 +2473,7 @@ class KiwiTCMSApi:
         'Product.create',
         'Product.filter',
 
-        # === Tag (добавлено в v15.2) ===
+        # === Tag (added in v15.2) ===
         'Tag.create',
         'Tag.filter',
 
@@ -2504,7 +2504,7 @@ class KiwiTCMSApi:
         'TestCase.sortkeys',
         'TestCase.update',
 
-        # === TestCaseStatus (добавлено в v15.2) ===
+        # === TestCaseStatus (added in v15.2) ===
         'TestCaseStatus.create',
         'TestCaseStatus.filter',
 
@@ -2525,7 +2525,7 @@ class KiwiTCMSApi:
         'TestExecution.remove_link',
         'TestExecution.update',
 
-        # === TestExecutionStatus (добавлено в v15.2) ===
+        # === TestExecutionStatus (added in v15.2) ===
         'TestExecutionStatus.create',
         'TestExecutionStatus.filter',
 
@@ -2577,42 +2577,42 @@ class KiwiTCMSApi:
     ]
 
 
-# === ПРИМЕР ИСПОЛЬЗОВАНИЯ ===
+# === USAGE EXAMPLE ===
 if __name__ == "__main__":
-    # Способ 1: из переменных окружения
+    # Method 1: from environment variables
     rpc = KiwiTCMSApi()
 
-    # Способ 2: явные параметры в конструкторе
+    # Method 2: explicit parameters in constructor
     # rpc = KiwiTCMSApi(url='https://tcms.example.com', username='admin', password='secret')
 
-    # Способ 3: конфигуратор — настройка и отложенное подключение
+    # Method 3: configurator — setup and deferred connection
     # rpc = KiwiTCMSApi.configure(url='https://tcms.example.com', username='admin', password='secret')
     # rpc.connect()
 
-    # Способ 4: из словаря
+    # Method 4: from dictionary
     # cfg = {'url': 'https://tcms.example.com', 'username': 'admin', 'password': 'secret'}
     # rpc = KiwiTCMSApi.from_config(cfg)
 
-    # Проверка версии сервера
+    # Check server version
     try:
         version = rpc.Kiwitcms_version()
-        print(f"Версия сервера: {version}")
+        print(f"Server version: {version}")
     except Exception as e:
-        print(f"Не удалось получить версию: {e}")
+        print(f"Failed to get version: {e}")
 
-    # Проверка доступности методов
+    # Check method availability
     rpc.discover_methods(verbose=True)
 
-    # Основные данные
+    # Basic data
     products = rpc.Product_filter()
-    print(f"\nНайдено продуктов: {len(products)}")
+    print(f"\nFound products: {len(products)}")
 
     plans = rpc.TestPlan_filter()
-    print(f"Найдено планов: {len(plans)}")
+    print(f"Found plans: {len(plans)}")
 
     runs = rpc.TestRun_filter()
-    print(f"Найдено запусков: {len(runs)}")
+    print(f"Found runs: {len(runs)}")
 
-    # 5. Обновление статуса выполнения
+    # 5. Update execution status
     # statuses = rpc.TestExecutionStatus_filter({'name': 'PASSED'})
     # rpc.TestExecution_update(200, {'status': statuses[0]['id']})

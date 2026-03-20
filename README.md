@@ -1,39 +1,39 @@
 # kiwi-tcms-api
 
-Python-клиент для работы с [Kiwi TCMS](https://kiwitcms.org/) через JSON-RPC API.
+Python client for working with [Kiwi TCMS](https://kiwitcms.org/) via JSON-RPC API.
 
-## Установка
+## Installation
 
 ```bash
 pip install kiwi-tcms-api
 ```
 
-## Возможности
+## Features
 
-- Подключение с авторизацией через сессию (CSRF + Cookie)
-- 4 способа инициализации клиента
-- Конфигурация через переменные окружения
-- Полное покрытие официального API: TestCase, TestRun, TestPlan, TestExecution, Product, Build, User и др.
-- Два стиля вызова: именованные методы и dot-нотация (`rpc.Product.filter()`)
-- Поддержка самоподписанных SSL-сертификатов
+- Authenticated connection via session (CSRF + Cookie)
+- 4 ways to initialize the client
+- Configuration via environment variables
+- Full coverage of official API: TestCase, TestRun, TestPlan, TestExecution, Product, Build, User and more
+- Two calling styles: named methods and dot-notation (`rpc.Product.filter()`)
+- Support for self-signed SSL certificates
 
-## Установка зависимостей
+## Install Dependencies
 
 ```bash
 pip install requests beautifulsoup4
 ```
 
-## Быстрый старт
+## Quick Start
 
 ```python
 from kiwi_tcms_api import KiwiTCMSApi
 
 rpc = KiwiTCMSApi(url='https://tcms.example.com', username='admin', password='secret')
 
-# Получить список продуктов
+# Get list of products
 products = rpc.Product_filter()
 
-# Создать тест-ран
+# Create a test run
 run = rpc.TestRun_create({
     'summary': 'Smoke Tests',
     'plan': 1,
@@ -42,52 +42,52 @@ run = rpc.TestRun_create({
 })
 ```
 
-## Способы инициализации
+## Initialization Methods
 
 ```python
-# 1. Из переменных окружения
+# 1. From environment variables
 rpc = KiwiTCMSApi()
 
-# 2. Явные параметры
+# 2. Explicit parameters
 rpc = KiwiTCMSApi(url='https://tcms.example.com', username='admin', password='secret')
 
-# 3. Отложенное подключение
+# 3. Deferred connection
 rpc = KiwiTCMSApi.configure(url='https://tcms.example.com', username='admin', password='secret')
 rpc.connect()
 
-# 4. Из словаря конфигурации
+# 4. From configuration dictionary
 cfg = {'url': 'https://tcms.example.com', 'username': 'admin', 'password': 'secret'}
 rpc = KiwiTCMSApi.from_config(cfg)
 ```
 
-## Переменные окружения
+## Environment Variables
 
-| Переменная                  | По умолчанию            | Описание                          |
-|-----------------------------|-------------------------|-----------------------------------|
-| `KIWI_TCMS_API_URL`         | `http://localhost:8000` | URL сервера Kiwi TCMS             |
-| `KIWI_TCMS_API_USERNAME`    | —                       | Имя пользователя                  |
-| `KIWI_TCMS_API_PASSWORD`    | —                       | Пароль                            |
-| `KIWI_TCMS_API_VERIFY_SSL`  | `true`                  | Проверка SSL-сертификата (`false` для самоподписанных) |
+| Variable                 | Default                | Description                          |
+|--------------------------|------------------------|--------------------------------------|
+| `KIWI_TCMS_API_URL`      | `http://localhost:8000`| Kiwi TCMS server URL                |
+| `KIWI_TCMS_API_USERNAME` | —                      | Username                            |
+| `KIWI_TCMS_API_PASSWORD` | —                      | Password                            |
+| `KIWI_TCMS_API_VERIFY_SSL`| `true`                 | SSL certificate verification (`false` for self-signed) |
 
-## Стили вызова методов
+## Method Call Styles
 
 ```python
-# Именованный метод
+# Named method
 rpc.TestCase_filter({'product': 1})
 
-# Dot-нотация (модуль.метод)
+# Dot-notation (module.method)
 rpc.TestCase.filter({'product': 1})
 
-# Прямой вызов exec
+# Direct exec call
 rpc.exec('TestCase.filter', [{'product': 1}])
 ```
 
-## Покрытие API
+## API Coverage
 
-| Модуль               | Методы                                                                                      |
+| Module               | Methods                                                                                      |
 |----------------------|---------------------------------------------------------------------------------------------|
 | `Auth`               | login, logout                                                                               |
-| `TestCase`           | create, filter, update, remove, add/remove tag/component/attachment/comment/property и др. |
+| `TestCase`           | create, filter, update, remove, add/remove tag/component/attachment/comment/property and more |
 | `TestPlan`           | create, filter, update, add/remove case/tag/attachment, tree                                |
 | `TestRun`            | create, filter, update, add/remove case/tag/cc/attachment/property                         |
 | `TestExecution`      | create, filter, update, add/remove comment/link/attachment/property                         |
@@ -113,15 +113,15 @@ rpc.exec('TestCase.filter', [{'product': 1}])
 | `Kiwitcms`           | version                                                                                     |
 | `Utils`              | tracker_from_url                                                                            |
 
-## Примеры
+## Examples
 
-### Создание тест-кейса и добавление в план
+### Creating a test case and adding to a plan
 
 ```python
 rpc = KiwiTCMSApi()
 
 case = rpc.TestCase_create({
-    'summary': 'Проверка авторизации',
+    'summary': 'Authorization check',
     'product': 1,
     'category': 1,
     'priority': 1,
@@ -131,13 +131,13 @@ case = rpc.TestCase_create({
 rpc.TestPlan_add_case(plan_id=5, case_id=case['id'])
 ```
 
-### Обновление статуса выполнения
+### Updating execution status
 
 ```python
 rpc.TestExecution_update(execution_id=42, values={'status': 4})
 ```
 
-### Добавление ссылки к выполнению
+### Adding a link to an execution
 
 ```python
 rpc.TestExecution_add_link({
@@ -147,15 +147,15 @@ rpc.TestExecution_add_link({
 })
 ```
 
-### Отключение проверки SSL (самоподписанный сертификат)
+### Disabling SSL verification (self-signed certificate)
 
 ```python
 rpc = KiwiTCMSApi(url='https://tcms.internal', username='admin', password='secret', verify_ssl=False)
-# или через переменную окружения:
+# or via environment variable:
 # KIWI_TCMS_API_VERIFY_SSL=false
 ```
 
-### Диагностика доступных методов
+### Discovering available methods
 
 ```python
 rpc.discover_methods()
